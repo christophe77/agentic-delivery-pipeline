@@ -75,6 +75,7 @@ feature/* ──PR──▶ staging ──promotion PR──▶ main
 - Merge promotion PRs with a merge commit (not a squash) so both branches stay aligned.
 - Write a few read-only scenarios in `.agentic/qa/production/` (pages load, login, key data visible): they are the only ones run in production.
 - No `dev` environment? Remove the `ci`, `dev` and `qa-dev` jobs from `agentic-review.yml`.
+- `agentic-review.yml` runs on every push to the PR and also when its base branch changes, for example when GitHub retargets a stacked PR after its parent branch is merged (`edited` event). Editing the title or description does not start a review.
 
 ### Three branches (develop / staging / main)
 
