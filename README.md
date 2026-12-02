@@ -48,7 +48,7 @@ Two long-lived branches, one per environment: `staging` receives the feature PRs
 | 1. Epic | `/agentic:epic <need>` | Reads the codebase, drafts context, goal, scope, acceptance criteria and risks, creates the epic in Monday | approve the epic |
 | 2. Tickets | `/agentic:tickets <epic id>` | Splits into vertical slices with Given/When/Then criteria, dependencies, test plan and QA scenarios | approve the breakdown |
 | 3. Implement | `/agentic:implement <ticket id>` | Branches from `staging`, writes code and tests, runs lint/test/build, opens the PR to `staging` linked to the ticket | |
-| 4. Review + QA dev | every push on a PR (CI) | Parallel correctness and security reviewers, one GitHub review with inline comments; in parallel, deploys the PR to `dev` and runs the ticket's QA scenarios in a headless browser | **merge into `staging`** |
+| 4. Review + QA dev | every push on a PR, and when its base branch changes (CI) | Parallel correctness and security reviewers, one GitHub review with inline comments; in parallel, deploys the PR to `dev` and runs the ticket's QA scenarios in a headless browser | **merge into `staging`** |
 | 5. Staging | push to `staging` | Deploys each package to AWS ECS, GitHub Releases or a custom command, using OIDC | |
 | 6. QA staging | after staging deploy (CI) | Runs the QA scenarios of the merged tickets on staging, posts evidence to the PRs and Monday | |
 | 7. Promote | `/agentic:release prepare` | Lists what is on `staging` and not on `main`, writes the release notes, opens the promotion PR `staging` → `main` | **merge into `main`** |

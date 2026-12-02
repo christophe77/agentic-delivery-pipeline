@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.12] - 2026-12-02
+
+### Fixed
+- The Claude review now runs again when a pull request is retargeted. On a product repo (#776), GitHub switched a stacked PR's base to `develop` after its parent branch was merged: the build check ran again (fixed there in #731), but the review did not until someone pushed an empty commit.
+  - `agentic-review.yml` template: `edited` added to the `pull_request` types. The `review` and `ci` jobs (and so `dev` and `qa-dev`) run on `edited` only when the base branch changed (`github.event.changes.base`), so a title or description edit never starts a paid review. Such an edit gets its own concurrency group, so it does not cancel a review or deploy in progress.
+  - `claude-review.yml`: same base-change condition on the `review` job, for callers that trigger on `edited` without filtering it.
+- **Action required**: projects set up with `/agentic:pipeline-init` must re-sync `.github/workflows/agentic-review.yml` from the template (or add `edited` to its types, the job conditions and the concurrency group by hand). Updating the toolkit ref alone is not enough: the trigger lives in the caller workflow.
+
 ## [0.3.11] - 2026-11-25
 
 ### Added

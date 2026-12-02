@@ -85,6 +85,7 @@ feature/* ──PR──▶ staging ──PR de promotion──▶ main
 - Merge les PR de promotion avec un merge commit (pas de squash) pour garder les deux branches alignées.
 - Écris quelques scénarios en lecture seule dans `.agentic/qa/production/` (pages qui chargent, connexion, données clés visibles) : ce sont les seuls joués en prod.
 - Pas d'environnement `dev` ? Supprime les jobs `ci`, `dev` et `qa-dev` de `agentic-review.yml`.
+- `agentic-review.yml` tourne à chaque push sur la PR, et aussi quand sa branche de base change, par exemple quand GitHub recible une PR empilée après le merge de sa branche parente (événement `edited`). Modifier le titre ou la description ne lance pas de revue.
 
 ### Trois branches (develop / staging / main)
 

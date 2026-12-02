@@ -7,19 +7,26 @@
 # Remove the ci/dev/qa-dev jobs if the project has no dev environment.
 name: Claude review
 
+# "edited" covers retargeting: when the base branch changes (e.g. GitHub switches a
+# stacked PR to staging after its parent branch is merged), the review and CI run
+# again without an empty commit. Other edits (title, description) skip every job
+# (conditions below), so they cost nothing.
 on:
   pull_request:
-    types: [opened, synchronize, ready_for_review, reopened]
+    types: [opened, synchronize, ready_for_review, reopened, edited]
     branches: [staging]
 
 concurrency:
-  group: review-${{ github.event.pull_request.number }}
+  # An edit that does not change the base gets a group of its own, so it never
+  # cancels a review or a deploy already in progress.
+  group: review-${{ github.event.pull_request.number }}${{ github.event.action == 'edited' && !github.event.changes.base && format('-edit-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 jobs:
   review:
     # No review on PRs from forks (no access to secrets, by design).
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # On "edited", only when the base branch changed (retargeting).
+    if: github.event.pull_request.head.repo.full_name == github.repository && (github.event.action != 'edited' || github.event.changes.base)
     permissions:
       contents: read
       pull-requests: write
@@ -39,7 +46,7 @@ jobs:
       CONTEXT_REPOS_TOKEN: ${{ secrets.CONTEXT_REPOS_TOKEN }}
 
   ci:
-    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft && (github.event.action != 'edited' || github.event.changes.base)
     uses: christophe77/agentic-delivery-pipeline/.github/workflows/ci.yml@v1
 
   dev:

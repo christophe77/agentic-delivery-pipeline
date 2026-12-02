@@ -36,7 +36,9 @@ on:
 
 jobs:
   review:
-    if: github.event.pull_request.draft == false
+    # Callers may trigger on "edited" so that a retargeted PR is reviewed again:
+    # review only when the base branch changed, never on a title or description edit.
+    if: github.event.pull_request.draft == false && (github.event.action != 'edited' || github.event.changes.base)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
