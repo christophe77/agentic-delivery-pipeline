@@ -76,6 +76,7 @@ feature/* ──PR──▶ staging ──promotion PR──▶ main
 - Write a few read-only scenarios in `.agentic/qa/production/` (pages load, login, key data visible): they are the only ones run in production.
 - No `dev` environment? Remove the `ci`, `dev` and `qa-dev` jobs from `agentic-review.yml`.
 - `agentic-review.yml` runs on every push to the PR and also when its base branch changes, for example when GitHub retargets a stacked PR after its parent branch is merged (`edited` event). Editing the title or description does not start a review.
+- To change `agentic-review.yml`, open the PR against the **default branch**, then merge the default branch into the other long-lived branches the same day. claude-code-action only runs when the calling workflow is identical on the default branch: while they differ, every PR gets a "Claude review skipped" warning and no review (input `mismatch-fails: true` turns it into a failure).
 
 ### Three branches (develop / staging / main)
 

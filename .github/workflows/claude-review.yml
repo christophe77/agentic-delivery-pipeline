@@ -22,6 +22,10 @@ on:
         description: "Workspace mode, sibling repos to clone read-only for context (e.g. my-org/app my-org/firmware)"
         type: string
         default: ""
+      mismatch-fails:
+        description: "Fail the job (instead of a warning) when claude-code-action skips the review because the calling workflow differs from the default branch"
+        type: boolean
+        default: false
     secrets:
       ANTHROPIC_API_KEY:
         required: false
@@ -166,11 +170,29 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+      # claude-code-action exits successfully WITHOUT running Claude when the calling
+      # workflow file differs from the default branch (a PR that edits it, or develop
+      # ahead of main). The action does not expose that as an output: the sign is an
+      # empty execution_file. Report it plainly instead of failing on a missing review.
+      - name: Review skipped (workflow mismatch)
+        if: always() && steps.claude.outcome == 'success' && steps.claude.outputs.execution_file == ''
+        env:
+          MISMATCH_FAILS: ${{ inputs.mismatch-fails }}
+        run: |
+          msg="Claude did not run: the calling workflow file of this run differs from the copy on the repository's default branch (claude-code-action workflow validation). No review was posted. Merge the workflow change into the default branch (then into the other long-lived branches), and re-run this job."
+          echo "### Claude review skipped" >> "$GITHUB_STEP_SUMMARY"
+          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$MISMATCH_FAILS" = "true" ]; then
+            echo "::error title=Claude review skipped::$msg"
+            exit 1
+          fi
+          echo "::warning title=Claude review skipped::$msg"
+
       # Publishes .agentic/runs/review.json as ONE pull request review (one notification):
       # inline comments on diff lines, other findings in the summary with a link. Always
-      # event COMMENT: never an approval. Fails when Claude wrote no review.
+      # event COMMENT: never an approval. Fails when Claude ran but wrote no review.
       - name: Post review
-        if: always() && steps.claude.outcome == 'success' && steps.claude.outputs.skipped_due_to_workflow_validation_mismatch != 'true'
+        if: always() && steps.claude.outcome == 'success' && steps.claude.outputs.execution_file != ''
         env:
           GITHUB_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}

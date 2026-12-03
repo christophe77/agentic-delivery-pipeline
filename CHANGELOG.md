@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.13] - 2026-12-03
+
+### Fixed
+- `claude-review.yml`: when claude-code-action skips the review because the calling workflow differs from the default branch, the job no longer fails with "Claude wrote no valid review (review.json: ENOENT)". The action does not expose its `skipped_due_to_workflow_validation_mismatch` flag as an output, so the old guard on "Post review" never matched (kadeya-portal #672, run 46909593508). The skip is now detected from an empty `execution_file`, as `qa.yml` already does. A new "Review skipped (workflow mismatch)" step writes a warning and a run summary saying why and what to do. "Post review" runs only when Claude actually ran, and still fails if Claude ran but wrote no review.
+- New input `mismatch-fails` (default `false`): `true` makes that skip fail the job instead of warning.
+- Docs: change `agentic-review.yml` through the default branch first, then merge it into the other long-lived branches the same day.
+- No change needed in caller workflows: picked up through `@v1` once the tag is moved.
+
 ## [0.3.12] - 2026-12-02
 
 ### Fixed
