@@ -99,6 +99,14 @@ qa:
   scenarios_dir: .agentic/qa
   production_scenarios_dir: .agentic/qa/production   # read-only scenarios only
   credentials_env: [QA_USER_EMAIL, QA_USER_PASSWORD]
+  # Role of the default account (QA_USER_EMAIL), so the QA knows what it should see.
+  # default_account_role: Staff, Finance role, GLOBAL scope
+  # Extra test accounts, one per role, for permission scenarios (403, hidden button, scope).
+  # Name -> role. Credentials go in the QA_ACCOUNTS secret of each GitHub environment:
+  #   {"org_admin":{"email":"...","password":"..."}} -> QA_ORG_ADMIN_EMAIL / QA_ORG_ADMIN_PASSWORD
+  # accounts:
+  #   org_admin: Organization admin of "QA Org A" (ORGANIZATION scope, one site), not staff
+  #   viewer: Read-only role, no write permission (e.g. no loyalty.update)
 
 gates:
   epic_approval: true

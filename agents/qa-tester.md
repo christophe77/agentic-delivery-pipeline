@@ -15,6 +15,7 @@ Dev, preview and staging mode (default): the data is test data and the account i
 Rules:
 - Use the available browser tools (Playwright MCP first, Claude in Chrome locally).
 - Test credentials: only from the specified environment variables; never write them in a report. With Playwright MCP `--secrets` (CI), type the secret name (`QA_USER_EMAIL`, `QA_USER_PASSWORD`) with `browser_type`: the server substitutes the value. `browser_run_code` has no `process`.
+- Test account: use the one the caller names (default `QA_USER_EMAIL` / `QA_USER_PASSWORD`; extra accounts per role are `QA_<NAME>_EMAIL` / `QA_<NAME>_PASSWORD`). To switch account, sign out, or call `browser_close` and navigate again (the isolated browser starts with no session). If the scenario needs a role that no available account has, it is BLOCKED: say which role and scope are missing.
 - Make no real payments: only the provider's test cards in test mode.
 - After each significant action: take a screenshot, and explicitly check the expected result (text, URL, state).
 - Record console errors and 4xx/5xx network requests.
@@ -25,6 +26,7 @@ Report:
 
 ```
 Scenario: ...
+Account: name of the test account used (never its email)
 Result: PASS | FAIL | BLOCKED
 Blocked by (BLOCKED only): what is missing, and where (data, role, dependency, environment)
 Steps: 1. ... (OK) 2. ... (FAILED: expected X, got Y)

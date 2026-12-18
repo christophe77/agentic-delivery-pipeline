@@ -44,7 +44,7 @@ Depends on: <title or id>
 ### Test plan
 (unit, integration, e2e)
 ### Browser QA scenarios
-(flows for /agentic:qa to run; "none" for pure backend tested through the API)
+(flows for /agentic:qa to run; "none" for pure backend tested through the API. A flow that depends on a role or permission names the test account from `qa.accounts` that runs it, e.g. "As `viewer`: the Adjust button is hidden", and includes the negative case: an account without the permission)
 ```
 
 ## 3. Human approval

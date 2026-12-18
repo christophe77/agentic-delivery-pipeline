@@ -57,6 +57,7 @@ jobs:
       MONDAY_API_TOKEN: ${{ secrets.MONDAY_API_TOKEN }}
       QA_USER_EMAIL: ${{ secrets.QA_USER_EMAIL }}
       QA_USER_PASSWORD: ${{ secrets.QA_USER_PASSWORD }}
+      QA_ACCOUNTS: ${{ secrets.QA_ACCOUNTS }}
 
   production:
     # On a push to main (merged promotion PR), or manually. The "production"
@@ -90,3 +91,4 @@ jobs:
       MONDAY_API_TOKEN: ${{ secrets.MONDAY_API_TOKEN }}
       QA_USER_EMAIL: ${{ secrets.QA_USER_EMAIL }}
       QA_USER_PASSWORD: ${{ secrets.QA_USER_PASSWORD }}
+      QA_ACCOUNTS: ${{ secrets.QA_ACCOUNTS }}
