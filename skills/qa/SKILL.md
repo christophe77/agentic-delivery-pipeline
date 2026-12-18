@@ -31,6 +31,15 @@ Sources, in this order:
 
 Test credentials come from the environment variables listed in `qa.credentials_env` (e.g. `QA_USER_EMAIL`, `QA_USER_PASSWORD`), never from the repo, and are specific to each GitHub environment. Never type or print their values. With Playwright MCP started with `--secrets` (CI), call `browser_type` with the secret **name** (`QA_USER_EMAIL`, `QA_USER_PASSWORD`): it types the real value and masks it in its responses. Locally, use Playwright code that reads `process.env`. Use only test accounts. On dev and staging, run the mutating steps of the scenarios end to end (create, edit, submit, adjust, refund) and check their result: not mutating test data is not a valid reason to skip a scenario; skip only what would reach real people or real money, and report it. In production, run **only** read-only checks: no creation, edit, deletion, payment or message; pass "production smoke" to the `qa-tester` subagent and skip (and report) any mutating step.
 
+### Test accounts by role
+
+Permission scenarios (403, a hidden button or menu, a scope, read-only access) need more than one account: the account that has the permission and one that does not. Besides the default account, `qa.accounts` lists extra test accounts, one per role (name -> role description), and `qa.default_account_role` describes the default one. Their credentials are in the `QA_ACCOUNTS` secret of each GitHub environment (JSON `{"org_admin":{"email":"...","password":"..."}}`); in CI each one becomes the secret names `QA_<NAME>_EMAIL` / `QA_<NAME>_PASSWORD` (`QA_ORG_ADMIN_EMAIL`), and the CI prompt lists which accounts this environment actually has. Locally, read the same variable names from the environment.
+- Pick the account a scenario needs from its role description, and tell the `qa-tester` subagent which secret names to use. A scenario that names a role ("as `viewer`") uses that account.
+- For a permission change, run the positive case with an account that has the permission and the negative case with one that does not. If one of them is missing, that case is BLOCKED: do not infer it from the other account.
+- To switch account, sign out, or in CI call `browser_close` and navigate again (the browser is isolated, so it starts with no session).
+- In the report, say which account ran each scenario (its name, never its email).
+- When a role is missing, "To unblock" names the account to create precisely: name, role, scope or organization, environment, e.g. "dev: add `org_admin` (Organization admin of QA Org A, one site) to `qa.accounts` and to the `QA_ACCOUNTS` secret of the dev environment".
+
 ## 2. Execute
 
 Delegate to the `qa-tester` subagent, one scenario at a time, in the foreground (in CI, a background subagent never reports back once you end your turn):
@@ -58,7 +67,7 @@ Never turn a BLOCKED scenario into PASS by testing something nearby, and never r
 
 ```
 ## QA <ticket/PR> on <environment> (<url>): PASS | FAIL | BLOCKED
-| Scenario | Result | Evidence | Notes |
+| Scenario | Account | Result | Evidence | Notes |
 Console / network errors:
 Limitations (not tested, missing data):
 To unblock (BLOCKED only): what to set up, where, and for which scenario

@@ -84,6 +84,7 @@ gh api -X PUT repos/{owner}/{repo}/environments/dev          # if a dev environm
 gh api -X PUT repos/{owner}/{repo}/environments/staging      # deployment branches: staging
 gh api -X PUT repos/{owner}/{repo}/environments/production   # required reviewers + deployment branches: main
 gh secret set QA_USER_EMAIL --env <dev|staging|production>   # one test account per environment (same for QA_USER_PASSWORD)
+gh secret set QA_ACCOUNTS --env <dev|staging|production>     # optional: one account per role, JSON {"org_admin":{"email":"...","password":"..."}}, roles in qa.accounts
 gh variable set AWS_ROLE_ARN --env dev --body "arn:aws:iam::<account>:role/<dev-role>"
 gh variable set AWS_ROLE_ARN --env staging --body "arn:aws:iam::<account>:role/<staging-role>"
 gh variable set AWS_ROLE_ARN --env production --body "arn:aws:iam::<account>:role/<prod-role>"

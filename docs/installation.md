@@ -34,6 +34,7 @@ You type the values yourself: they are prompted for, so they never land in the r
 | `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` | secret | review, QA | yes |
 | `MONDAY_API_TOKEN` | secret | QA (ticket updates from CI) | no |
 | `QA_USER_EMAIL`, `QA_USER_PASSWORD` | secrets of each environment (`dev`, `staging`, `production`), one test account per environment | QA | if the app has a login |
+| `QA_ACCOUNTS` | secret of each environment: extra test accounts, one per role, as JSON (see below) | QA (permission scenarios) | no |
 | `AWS_ROLE_ARN` | environment **variable** (`dev`, `staging`, `production`) | deploy | for AWS targets |
 | `CONTEXT_REPOS_TOKEN` | secret | CI review in workspace mode (clones private sibling repos) | if `context-repos` is used |
 
@@ -46,6 +47,33 @@ gh secret set QA_USER_EMAIL --env staging
 gh secret set QA_USER_PASSWORD --env staging
 # same for --env dev and --env production (a dedicated read-only test account in production)
 ```
+
+### Test accounts by role
+
+With a single test account, every scenario that checks a permission ends BLOCKED: the account lacks the role the change targets, or the negative case (a user without the permission) cannot be run. Give the QA one account per role:
+
+1. Describe the roles in `.agentic/pipeline.yml` (no secrets there):
+
+   ```yaml
+   qa:
+     default_account_role: Staff, Finance role, GLOBAL scope   # role of QA_USER_EMAIL
+     accounts:
+       org_admin: Organization admin of "QA Org A" (ORGANIZATION scope, one site), not staff
+       viewer: Read-only role, no write permission (e.g. no loyalty.update)
+   ```
+
+2. Store their credentials in one JSON secret per environment. It can hold fewer accounts than `qa.accounts` (for instance none in production): the QA reports the missing ones under "To unblock".
+
+   ```bash
+   gh secret set QA_ACCOUNTS --env dev
+   # value: {"org_admin":{"email":"...","password":"..."},"viewer":{"email":"...","password":"..."}}
+   ```
+
+   Names use letters, digits and `_` (`user` is reserved for the default account). In CI, `org_admin` becomes the secret names `QA_ORG_ADMIN_EMAIL` / `QA_ORG_ADMIN_PASSWORD`, typed by Playwright MCP, so Claude never sees the values. Locally, export the same variables.
+
+3. Pass the secret from the caller workflows: `QA_ACCOUNTS: ${{ secrets.QA_ACCOUNTS }}` next to `QA_USER_PASSWORD` (in the templates since 0.3.14).
+
+In tickets, a scenario that depends on a role names its account ("As `viewer`: the Adjust button is hidden").
 
 In an organization, prefer organization secrets limited to the relevant repos:
 `gh secret set ANTHROPIC_API_KEY --org my-org --repos "repo-a,repo-b"`.

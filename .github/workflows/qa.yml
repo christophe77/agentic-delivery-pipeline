@@ -68,6 +68,9 @@ on:
         required: false
       QA_USER_PASSWORD:
         required: false
+      QA_ACCOUNTS:
+        description: 'Extra test accounts, one per role, as JSON: {"org_admin":{"email":"...","password":"..."}}. Roles described in qa.accounts'
+        required: false
 
 jobs:
   qa:
@@ -129,6 +132,7 @@ jobs:
         env:
           QA_USER_EMAIL: ${{ secrets.QA_USER_EMAIL }}
           QA_USER_PASSWORD: ${{ secrets.QA_USER_PASSWORD }}
+          QA_ACCOUNTS: ${{ secrets.QA_ACCOUNTS }}
           CONFIG: ${{ inputs.config-path }}
           BASE_URL: ${{ inputs.base-url }}
           TARGET_ENV: ${{ inputs.environment }}
@@ -154,6 +158,51 @@ jobs:
           : > "$secrets_file"
           [ -z "$QA_USER_EMAIL" ] || printf 'QA_USER_EMAIL=%s\n' "$QA_USER_EMAIL" >> "$secrets_file"
           [ -z "$QA_USER_PASSWORD" ] || printf 'QA_USER_PASSWORD=%s\n' "$QA_USER_PASSWORD" >> "$secrets_file"
+          # Extra test accounts, one per role, so the QA can check permissions (403, hidden
+          # buttons, scope) instead of reporting BLOCKED. QA_ACCOUNTS is a JSON object
+          # {"org_admin":{"email":"...","password":"..."}}: each entry becomes the secret names
+          # QA_ORG_ADMIN_EMAIL / QA_ORG_ADMIN_PASSWORD. Only the names, and the roles described
+          # in qa.accounts, reach the prompt.
+          default_role=$(yq '.qa.default_account_role // ""' "$CONFIG")
+          if [ -n "$default_role" ]; then
+            accounts="Default account (QA_USER_EMAIL / QA_USER_PASSWORD): $default_role."
+          else
+            accounts="Default account: QA_USER_EMAIL / QA_USER_PASSWORD (its role is not described in qa.default_account_role)."
+          fi
+          configured=""
+          if [ -n "$QA_ACCOUNTS" ]; then
+            printf '%s' "$QA_ACCOUNTS" | jq -e 'type == "object"' > /dev/null 2>&1 \
+              || { echo "::error::The QA_ACCOUNTS secret is not a JSON object like {\"org_admin\":{\"email\":\"...\",\"password\":\"...\"}}."; exit 1; }
+            bad=$(printf '%s' "$QA_ACCOUNTS" | jq -r 'keys[] | select((test("^[A-Za-z][A-Za-z0-9_]*$") | not) or ascii_downcase == "user")')
+            [ -z "$bad" ] || { echo "::error::QA_ACCOUNTS: invalid account name(s): $bad (letters, digits and _ only, starting with a letter; \"user\" is the default account)."; exit 1; }
+            list=""
+            for key in $(printf '%s' "$QA_ACCOUNTS" | jq -r 'keys[]'); do
+              name=$(printf '%s' "$key" | tr '[:lower:]' '[:upper:]')
+              email=$(printf '%s' "$QA_ACCOUNTS" | jq -r --arg k "$key" '.[$k].email // "" | tostring')
+              password=$(printf '%s' "$QA_ACCOUNTS" | jq -r --arg k "$key" '.[$k].password // "" | tostring')
+              case "$email$password" in *$'\n'*) echo "::error::QA_ACCOUNTS.$key: values must fit on one line."; exit 1;; esac
+              [ -n "$email" ] && [ -n "$password" ] || { echo "::error::QA_ACCOUNTS.$key needs both email and password."; exit 1; }
+              # Values extracted from a JSON secret are not masked by GitHub on their own.
+              echo "::add-mask::$email"
+              echo "::add-mask::$password"
+              printf 'QA_%s_EMAIL=%s\nQA_%s_PASSWORD=%s\n' "$name" "$email" "$name" "$password" >> "$secrets_file"
+              role=$(K="$key" yq '.qa.accounts[strenv(K)] // ""' "$CONFIG")
+              list="$list"$'\n'"- account \`$key\`: QA_${name}_EMAIL / QA_${name}_PASSWORD. Role: ${role:-not described in qa.accounts}."
+              configured="$configured $key"
+            done
+            accounts="$accounts"$'\n'"Other test accounts on this environment, one per role. Log in the same way with their secret names. Use them for the scenarios that name a role or check permissions (403, hidden button or menu, scope, read-only). To switch account, call browser_close, then navigate again: the browser is isolated, so it starts with no session. Say in the report which account ran each scenario.$list"
+          fi
+          missing=""
+          for key in $(yq '.qa.accounts // {} | keys | .[]' "$CONFIG"); do
+            case " $configured " in *" $key "*) ;; *) missing="$missing $key";; esac
+          done
+          [ -z "$missing" ] || accounts="$accounts"$'\n'"Declared in qa.accounts but missing from the QA_ACCOUNTS secret of this GitHub environment:$missing. A scenario that needs one of them is BLOCKED: under \"To unblock\", ask to add it to QA_ACCOUNTS."
+          [ -n "$configured" ] || accounts="$accounts"$'\n'"No other test account here. A scenario that needs another role or scope is BLOCKED: under \"To unblock\", name the account to create (role, scope, organization) and ask to add it to qa.accounts and to the QA_ACCOUNTS secret of this GitHub environment."
+          {
+            echo "accounts<<QA_ACCOUNTS_EOF"
+            printf '%s\n' "$accounts"
+            echo "QA_ACCOUNTS_EOF"
+          } >> "$GITHUB_OUTPUT"
           printf '%s\n' "{\"mcpServers\":{\"playwright\":{\"command\":\"npx\",\"args\":[\"-y\",\"@playwright/mcp@latest\",\"--headless\",\"--isolated\",\"--output-dir\",\".agentic/runs/qa\",\"--secrets\",\"$secrets_file\"]}${monday}}}" > .agentic/runs/mcp.json
           node -e "JSON.parse(require('fs').readFileSync('.agentic/runs/mcp.json','utf8'))"
 
@@ -179,6 +228,7 @@ jobs:
             ${{ inputs.environment != 'production' && 'Dev and staging are test environments and you use a test account: exercise the mutating flows of the scenarios end to end (create, edit, delete, submit, adjust, refund), with test data and the payment provider''s test mode. A scenario whose main action is a write is not covered until that write has been submitted and its result checked. Skip only a step that would reach real people or real money (an email or notification to a real customer, a live payment), and report it as NOT RUN with the reason.' || '' }}
             ${{ inputs.environment == 'production' && 'PRODUCTION SMOKE QA, read-only: run only the scenarios in qa.production_scenarios_dir and non-mutating checks of the delivered tickets (pages load, key data visible). Never create, edit, delete, pay or send anything. Post the report on the promotion PR of this deployment.' || '' }}
             Test credentials: to log in, call browser_type (one field at a time) with the literal text QA_USER_EMAIL in the email field and QA_USER_PASSWORD in the password field. Playwright MCP was started with --secrets: it replaces these secret names with the real values when typing, and masks the values in its responses. You never see or need the values. Do not use process.env or browser_run_code for the login: the MCP sandbox has no process.
+            ${{ steps.mcp.outputs.accounts }}
             Save every screenshot and evidence file under .agentic/runs/qa/ (the folder published as the run artifact) and write the report to .agentic/runs/qa/report.md. End with the line "QA_RESULT=PASS", "QA_RESULT=FAIL" or "QA_RESULT=BLOCKED". BLOCKED means a scenario of the PR or ticket could not be run because of the environment (missing test data, the test account's role or scope, a dependency not deployed, environment down), not because of a defect: never report that as FAIL, and list what is missing under "To unblock".
             Run every subagent in the foreground (never in the background) and wait for its result before going on: the job stops as soon as you end your turn, so a background subagent never reports back.
           claude_args: >-

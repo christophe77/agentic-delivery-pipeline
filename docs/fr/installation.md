@@ -44,6 +44,7 @@ Tu les saisis toi-même : la valeur est demandée au prompt et n'apparaît ni da
 | `ANTHROPIC_API_KEY` ou `CLAUDE_CODE_OAUTH_TOKEN` | secret | revue, QA | oui |
 | `MONDAY_API_TOKEN` | secret | QA (mise à jour des tickets depuis la CI) | non |
 | `QA_USER_EMAIL`, `QA_USER_PASSWORD` | secrets de chaque environnement (`dev`, `staging`, `production`), un compte de test par environnement | QA | si l'app a une connexion |
+| `QA_ACCOUNTS` | secret de chaque environnement : comptes de test supplémentaires, un par rôle, en JSON (voir plus bas) | QA (scénarios de permissions) | non |
 | `AWS_ROLE_ARN` | **variable** d'environnement (`dev`, `staging`, `production`) | déploiement | si cible AWS |
 | `CONTEXT_REPOS_TOKEN` | secret | revue CI en mode workspace (clone des repos voisins privés) | si `context-repos` est utilisé |
 
@@ -56,6 +57,33 @@ gh secret set QA_USER_EMAIL --env staging
 gh secret set QA_USER_PASSWORD --env staging
 # idem pour --env dev et --env production (compte de test dédié, en lecture seule, en production)
 ```
+
+### Comptes de test par rôle
+
+Avec un seul compte de test, chaque scénario qui vérifie une permission finit en BLOCKED : le compte n'a pas le rôle visé par le changement, ou le cas négatif (un utilisateur sans la permission) ne peut pas être joué. Donne à la QA un compte par rôle :
+
+1. Décris les rôles dans `.agentic/pipeline.yml` (aucun secret ici) :
+
+   ```yaml
+   qa:
+     default_account_role: Staff, rôle Finance, scope GLOBAL   # rôle de QA_USER_EMAIL
+     accounts:
+       org_admin: Admin de l'organisation "QA Org A" (scope ORGANIZATION, un site), pas staff
+       viewer: Rôle en lecture seule, aucune permission d'écriture (ex. pas de loyalty.update)
+   ```
+
+2. Range leurs identifiants dans un secret JSON par environnement. Il peut contenir moins de comptes que `qa.accounts` (par exemple aucun en production) : la QA signale ceux qui manquent dans « To unblock ».
+
+   ```bash
+   gh secret set QA_ACCOUNTS --env dev
+   # valeur : {"org_admin":{"email":"...","password":"..."},"viewer":{"email":"...","password":"..."}}
+   ```
+
+   Les noms utilisent lettres, chiffres et `_` (`user` est réservé au compte par défaut). En CI, `org_admin` devient les noms de secrets `QA_ORG_ADMIN_EMAIL` / `QA_ORG_ADMIN_PASSWORD`, saisis par Playwright MCP : Claude ne voit jamais les valeurs. En local, exporte les mêmes variables.
+
+3. Passe le secret depuis les workflows appelants : `QA_ACCOUNTS: ${{ secrets.QA_ACCOUNTS }}` à côté de `QA_USER_PASSWORD` (dans les templates depuis la 0.3.14).
+
+Dans les tickets, un scénario qui dépend d'un rôle nomme son compte (« En tant que `viewer` : le bouton Adjust est masqué »).
 
 Pour une organisation, mieux vaut des secrets d'organisation limités aux repos concernés :
 `gh secret set ANTHROPIC_API_KEY --org mon-org --repos "repo-a,repo-b"`.

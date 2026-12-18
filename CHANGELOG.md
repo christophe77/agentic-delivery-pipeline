@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.14] - 2026-12-18
+
+### Added
+- **Test accounts by role** for browser QA. On kadeya-portal, about two thirds of the BLOCKED QA runs (Dec 2026) came from the single QA account: a Finance role at GLOBAL scope that gets `/403` on the pages a change targets, and no second account to run the negative case (a user without the permission, an org or site admin).
+  - `qa.accounts` in `.agentic/pipeline.yml`: account name -> role description (no secrets). `qa.default_account_role` describes the default `QA_USER_EMAIL` account.
+  - New optional secret `QA_ACCOUNTS` per GitHub environment, accepted by `qa.yml`: JSON `{"org_admin":{"email":"...","password":"..."}}`. Each entry is added to the Playwright MCP secrets file as `QA_<NAME>_EMAIL` / `QA_<NAME>_PASSWORD`, and its values are masked in the logs. The prompt gets only the account names, their secret names and roles, the accounts declared but missing on this environment, and how to switch account (`browser_close`, then navigate again).
+  - `qa` skill and `qa-tester` subagent: pick the account from the role, run a permission change with an account that has the permission and one that does not, give the account of each scenario in the report (new `Account` column), and name the exact account to create under "To unblock".
+  - `tickets` skill: a QA scenario that depends on a role names its account and includes the negative case.
+  - Caller templates (`agentic-deploy`, `agentic-qa-job`, `agentic-review`, `qa-after-deploy`) pass `QA_ACCOUNTS`; `pipeline.nestjs.yml` and `pipeline.monorepo.yml` show a commented `qa.accounts` example.
+- **Action required** to use it: add `QA_ACCOUNTS: ${{ secrets.QA_ACCOUNTS }}` to the `secrets:` of the project's caller workflows (`secrets: inherit` does not cross accounts), declare `qa.accounts`, then set the secret per environment (docs/installation.md, "Test accounts by role"). Without it, nothing changes.
+
 ## [0.3.13] - 2026-12-03
 
 ### Fixed
