@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.16] - 2026-12-21
+
+### Fixed
+- Production QA no longer ends BLOCKED, with a failed job, because of scenarios a read-only smoke check cannot reach. On user-app #310, every smoke check passed, but the job failed because the sign-up flow needs a new account and the QA account has no active streak. In production, a scenario that needs a write is now `NOT RUN (mutating)`, and one that needs missing data, state, role or scope is `NOT RUN (no data)`: both are listed under "Limitations" with where to check them, without effect on the verdict. BLOCKED stays for a smoke check that could not be done at all (site down, credentials missing or rejected). Dev and staging are unchanged.
+- No change needed in caller workflows: picked up through `@v1` once the tag is moved.
+
 ## [0.3.15] - 2026-12-21
 
 ### Added

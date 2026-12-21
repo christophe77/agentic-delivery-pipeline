@@ -35,7 +35,7 @@ Test credentials come from the environment variables listed in `qa.credentials_e
 
 Permission scenarios (403, a hidden button or menu, a scope, read-only access) need more than one account: the account that has the permission and one that does not. Besides the default account, `qa.accounts` lists extra test accounts, one per role (name -> role description), and `qa.default_account_role` describes the default one. Their credentials are in the `QA_ACCOUNTS` secret of each GitHub environment (JSON `{"org_admin":{"email":"...","password":"..."}}`); in CI each one becomes the secret names `QA_<NAME>_EMAIL` / `QA_<NAME>_PASSWORD` (`QA_ORG_ADMIN_EMAIL`), and the CI prompt lists which accounts this environment actually has. Locally, read the same variable names from the environment.
 - Pick the account a scenario needs from its role description, and tell the `qa-tester` subagent which secret names to use. A scenario that names a role ("as `viewer`") uses that account.
-- For a permission change, run the positive case with an account that has the permission and the negative case with one that does not. If one of them is missing, that case is BLOCKED: do not infer it from the other account.
+- For a permission change, run the positive case with an account that has the permission and the negative case with one that does not. If one of them is missing, that case is BLOCKED (in production, NOT RUN (no data)): do not infer it from the other account.
 - To switch account, sign out, or in CI call `browser_close` and navigate again (the browser is isolated, so it starts with no session).
 - In the report, say which account ran each scenario (its name, never its email).
 - When a role is missing, "To unblock" names the account to create precisely: name, role, scope or organization, environment, e.g. "dev: add `org_admin` (Organization admin of QA Org A, one site) to `qa.accounts` and to the `QA_ACCOUNTS` secret of the dev environment".
@@ -64,12 +64,18 @@ Each scenario gets one result:
 - **PASS**: run to the end, every expected result checked;
 - **FAIL**: the application did something wrong (wrong result, error, 4xx/5xx it should not return). Retry once to rule out timing first;
 - **BLOCKED**: could not be run because of the environment, not the code: no test data the scenario needs (no record to open, empty list), the test account lacks the role or scope, a dependency is not deployed (backend, other repo), the environment is down, credentials are missing or rejected. Say exactly what is missing;
-- **NOT RUN (external effect)** or **NOT RUN (mutating)** in production: skipped by design, does not affect the verdict.
+- **NOT RUN (external effect)**, or in production **NOT RUN (mutating)** and **NOT RUN (no data)**: does not affect the verdict.
+
+In production, the QA is a smoke check with one read-only account, so a scenario it cannot reach is expected:
+- it needs a write (sign-up, creation, payment): **NOT RUN (mutating)**, never BLOCKED;
+- it needs data, a state, a role or a scope that the production account does not have: **NOT RUN (no data)**, never BLOCKED;
+- **BLOCKED** is only for a smoke check that could not be done at all: site down or unreachable, credentials missing or rejected;
+- list every NOT RUN scenario under "Limitations", with where to check it (dev or staging). Do not ask to create production data or accounts for it.
 
 Overall verdict, in this order:
 1. **FAIL** if at least one scenario failed (a defect was seen, even if others are blocked);
-2. **BLOCKED** if none failed but at least one scenario of the PR or ticket is blocked: its changes were not verified;
-3. **PASS** otherwise. A blocked permanent scenario alone (`qa.scenarios_dir`) does not block if every scenario of the PR or ticket passed: list it under "To unblock".
+2. **BLOCKED** if none failed but at least one scenario of the PR or ticket is blocked (in production: if the smoke checks themselves could not be done): its changes were not verified;
+3. **PASS** otherwise. On dev and staging, a blocked permanent scenario alone (`qa.scenarios_dir`) does not block if every scenario of the PR or ticket passed: list it under "To unblock".
 
 Never turn a BLOCKED scenario into PASS by testing something nearby, and never report FAIL for missing data or access: a FAIL must point to a defect.
 
