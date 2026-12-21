@@ -44,13 +44,14 @@ jobs:
   qa-staging:
     needs: staging
     permissions:
-      contents: read
+      contents: write   # captures of the QA report (agentic-qa-evidence branch)
       pull-requests: write
       issues: write
       id-token: write
     uses: christophe77/agentic-delivery-pipeline/.github/workflows/qa.yml@v1
     with:
       environment: staging
+      publish-screenshots: true
     secrets:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

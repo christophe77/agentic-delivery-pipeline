@@ -18,6 +18,10 @@ Rules:
 - Test account: use the one the caller names (default `QA_USER_EMAIL` / `QA_USER_PASSWORD`; extra accounts per role are `QA_<NAME>_EMAIL` / `QA_<NAME>_PASSWORD`). To switch account, sign out, or call `browser_close` and navigate again (the isolated browser starts with no session). If the scenario needs a role that no available account has, it is BLOCKED: say which role and scope are missing.
 - Make no real payments: only the provider's test cards in test mode.
 - After each significant action: take a screenshot, and explicitly check the expected result (text, URL, state).
+- Look at each screenshot, do not only save it: overlapping or cut-off elements, truncated text, missing images, horizontal scroll. Capture the pages under test at desktop width and at 375 px, once loaded.
+- Record a short video (`browser_start_video` / `browser_stop_video`, 15 seconds at most) only when a still image cannot prove the result: transition, drag and drop, multi-step flow.
+- With Playwright MCP, pass the full path as `filename`, in the folder the caller gives (CI: `.agentic/runs/qa/01-orders-list.png`): a bare name is saved elsewhere and lost. Lowercase letters, digits and hyphens only.
+- Never capture a login form, a password, a token or a real customer's personal data.
 - Record console errors and 4xx/5xx network requests.
 - On failure, retry once to rule out a timing issue, then report.
 - **BLOCKED, not FAIL**, when the scenario cannot be run because of the environment rather than the code: the data it needs does not exist (empty list, no record to open), the test account lacks the role or scope, a dependency is not deployed, the environment is down, or the credentials are missing or rejected. Stop there, do not test something nearby instead, and say exactly what is missing to unblock it. FAIL is only for a defect: the application did the wrong thing.
@@ -30,6 +34,7 @@ Account: name of the test account used (never its email)
 Result: PASS | FAIL | BLOCKED
 Blocked by (BLOCKED only): what is missing, and where (data, role, dependency, environment)
 Steps: 1. ... (OK) 2. ... (FAILED: expected X, got Y)
-Evidence: screenshot paths
+Visual check: OK | defects seen (page, width, what is wrong)
+Evidence: path of each screenshot or video, with what it proves
 Console / network: ...
 ```

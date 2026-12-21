@@ -121,6 +121,22 @@ If the project already deploys with its own workflow (for example "on PR merged 
 
 Why a separate workflow: claude-code-action only runs when the workflow file that calls it is identical on the default branch. A QA job inside the deploy workflow is skipped as soon as someone changes that workflow on `develop` (a new build variable, for example). A `workflow_run` workflow always runs from the default branch, so it is not affected. Merge it on the default branch first. The older snippet `agentic-qa-job.yml`, which is appended to the deploy workflow, still works, but under that constraint.
 
+### Screenshots and animations in the QA report
+
+On dev and staging, the report can show the tested pages inline (desktop, 375 px, and a GIF when a transition or a multi-step flow matters). In the job that calls `qa.yml` (already in the templates since 0.3.15):
+
+```yaml
+permissions:
+  contents: write              # instead of read
+with:
+  publish-screenshots: true
+```
+
+- GitHub has no API to attach an image to a comment, so a separate `evidence` job pushes the captures named in the report to the `agentic-qa-evidence` branch (input `evidence-branch`). The job that runs Claude keeps a read-only token.
+- The branch holds a single commit, rewritten at each run, and drops captures older than 30 days (`evidence-retention-days`): older reports then show broken images. No ruleset may block force pushes on it, and a host that builds every branch should ignore it.
+- Anyone who can read the repo sees the captures, everyone if it is public. Use test data only on dev and staging. Production captures are never pushed: they stay in the run artifact.
+- Without these two lines, nothing changes: the captures are in the run artifact only.
+
 ## 5. AWS (OIDC, no access keys)
 
 1. Create the deploy policy from `infra/aws/ecs-deploy-policy.json` (replace REGION, ACCOUNT_ID, REPOSITORY and role names):

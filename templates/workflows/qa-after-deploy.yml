@@ -69,7 +69,7 @@ jobs:
     needs: resolve
     if: needs.resolve.outputs.number != ''
     permissions:
-      contents: read
+      contents: write                   # captures of the QA report (agentic-qa-evidence branch)
       pull-requests: write
       issues: write
       id-token: write
@@ -80,6 +80,7 @@ jobs:
       commit: ${{ needs.resolve.outputs.commit }}
       pr-number: ${{ needs.resolve.outputs.number }}
       pr-base: ${{ needs.resolve.outputs.base }}
+      publish-screenshots: true         # dev and staging only, never production
     # Secrets passed explicitly: `secrets: inherit` does not work across
     # accounts/organizations (toolkit on one account, project on another).
     secrets:

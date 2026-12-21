@@ -131,6 +131,22 @@ Si le projet déploie déjà avec son propre workflow (par exemple « au merge d
 
 Pourquoi un workflow séparé : claude-code-action ne s'exécute que si le workflow qui l'appelle est identique sur la branche par défaut. Un job QA placé dans le workflow de déploiement est sauté dès que quelqu'un modifie ce workflow sur `develop` (une nouvelle variable de build, par exemple). Un workflow `workflow_run` s'exécute toujours depuis la branche par défaut, donc il n'est pas concerné. Merge-le d'abord sur la branche par défaut. L'ancien snippet `agentic-qa-job.yml`, ajouté au workflow de déploiement, fonctionne toujours, mais avec cette contrainte.
 
+### Captures et animations dans le rapport de QA
+
+Sur dev et staging, le rapport peut afficher directement les pages testées (bureau, 375 px, et un GIF quand une transition ou un parcours en plusieurs étapes compte). Dans le job qui appelle `qa.yml` (déjà dans les templates depuis la 0.3.15) :
+
+```yaml
+permissions:
+  contents: write              # au lieu de read
+with:
+  publish-screenshots: true
+```
+
+- GitHub n'a pas d'API pour joindre une image à un commentaire : un job séparé, `evidence`, pousse donc les captures citées dans le rapport sur la branche `agentic-qa-evidence` (input `evidence-branch`). Le job qui exécute Claude garde un token en lecture seule.
+- La branche ne contient qu'un commit, réécrit à chaque run, et supprime les captures de plus de 30 jours (`evidence-retention-days`) : les images des rapports plus anciens ne s'affichent plus. Aucun ruleset ne doit y bloquer le push forcé, et un hébergeur qui build toutes les branches doit l'ignorer.
+- Toute personne qui peut lire le repo voit les captures, donc tout le monde s'il est public. N'utilise que des données de test sur dev et staging. Les captures de production ne sont jamais poussées : elles restent dans l'artifact du run.
+- Sans ces deux lignes, rien ne change : les captures sont seulement dans l'artifact du run.
+
 ## 6. AWS (OIDC, sans clé d'accès)
 
 1. Crée la politique de déploiement à partir de `infra/aws/ecs-deploy-policy.json` (remplace REGION, ACCOUNT_ID, REPOSITORY, noms de rôles) :

@@ -23,7 +23,7 @@ Principle: **the agent never has access to a secret, and no secret is ever commi
 4. **`production` environment** with required reviewers: no production deploy without human approval. Production QA is read-only (no creation, edit, deletion, payment or message).
 5. **Security review** by the `security-reviewer` subagent on every pull request.
 6. **No review on fork pull requests**: their workflows get no access to secrets.
-7. **Least-privilege permissions** declared job by job in the workflows.
+7. **Least-privilege permissions** declared job by job in the workflows. One exception: the `evidence` job of `qa.yml` inherits the caller's permissions to push QA captures (`contents: write`, opt-in). It does not run Claude.
 
 ## If a secret leaks
 
