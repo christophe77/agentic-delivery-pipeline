@@ -44,9 +44,19 @@ Permission scenarios (403, a hidden button or menu, a scope, read-only access) n
 
 Delegate to the `qa-tester` subagent, one scenario at a time, in the foreground (in CI, a background subagent never reports back once you end your turn):
 - navigate, act, check the expected result;
-- screenshot at each check;
+- capture the page at each check, then look at the image itself (see "Visual check"): a snapshot or a text match does not show a broken layout;
 - record console errors and failed network requests (4xx/5xx);
 - also test mobile width (375 px) for UI flows.
+
+### Visual check
+
+For each page the change touches, once loaded (no spinner or skeleton):
+- one screenshot at desktop width and one at 375 px. Look for overlapping or cut-off elements, truncated text, missing images or icons, untranslated keys, horizontal scroll, wrong alignment or colors, unreadable contrast. Compare with the ticket's mockup if there is one;
+- an animation only when a still image cannot prove the result: transition, drag and drop, opening menu or modal, multi-step flow. With Playwright MCP: `browser_start_video`, the actions, `browser_stop_video`, 15 seconds at most;
+- with Playwright MCP, pass the full path as `filename` (`.agentic/runs/qa/01-orders-list.png`, `03-drag-card.webm` in the same folder): a bare name is saved at the workspace root and lost. Lowercase letters, digits and hyphens only;
+- never capture a login form, a password, a token or a real customer's personal data. Start the video after the login.
+
+A visible defect caused by the change is a FAIL. One that was already there goes in the notes.
 
 ## 3. Verdict
 
@@ -68,6 +78,9 @@ Never turn a BLOCKED scenario into PASS by testing something nearby, and never r
 ```
 ## QA <ticket/PR> on <environment> (<url>): PASS | FAIL | BLOCKED
 | Scenario | Account | Result | Evidence | Notes |
+### Captures
+**<page or scenario>, desktop**: what the image proves
+![Orders list, desktop](<capture URL>/01-orders-list.png)
 Console / network errors:
 Limitations (not tested, missing data):
 To unblock (BLOCKED only): what to set up, where, and for which scenario
@@ -77,6 +90,7 @@ To unblock (BLOCKED only): what to set up, where, and for which scenario
 QA_RESULT=PASS | QA_RESULT=FAIL | QA_RESULT=BLOCKED   (in CI, the last line: the job verdict reads it)
 ```
 
+- Captures: show the 3 to 8 most useful ones (every page the change touches, every visual defect), each with a caption. In CI, the prompt gives the URL to use, or says that they stay in the run artifact. Locally, use relative links in the saved report; a PR comment cannot show local files, so name them there and never leave a broken image link. In Monday, which cannot load images from a private repo, link the PR comment instead.
 - PR: comment with the report (`gh pr comment`).
 - Monday: update on the ticket. Status:
   - when the QA starts, `statuses.qa_<environment>` if the board defines it (e.g. `qa_dev: Dev QA`, `qa_staging: STG QA`, `qa_production: Prod QA`);

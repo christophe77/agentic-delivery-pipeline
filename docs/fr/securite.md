@@ -22,7 +22,7 @@ Principe : **l'agent n'a jamais accès à un secret, et aucun secret n'est versi
 4. **Environnement `production`** avec reviewers requis : aucun déploiement prod sans approbation humaine. La QA de prod est en lecture seule (aucune création, modification, suppression, paiement ni envoi).
 5. **Revue sécurité** par le subagent `security-reviewer` sur chaque PR.
 6. **Pas de revue sur les PR de forks** : leurs workflows n'ont pas accès aux secrets.
-7. **Permissions minimales** déclarées job par job dans les workflows.
+7. **Permissions minimales** déclarées job par job dans les workflows. Une exception : le job `evidence` de `qa.yml` hérite des permissions de l'appelant pour pousser les captures de QA (`contents: write`, sur activation). Il n'exécute pas Claude.
 
 ## Si un secret fuit
 

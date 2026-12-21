@@ -53,6 +53,18 @@ on:
         description: "A BLOCKED verdict (scenarios not runnable: test data, account role, dependency) fails the job. false: warning only"
         type: boolean
         default: true
+      publish-screenshots:
+        description: "Show the screenshots and animations inline in the report (dev and staging). They are pushed to the evidence-branch branch: the calling job must grant contents: write"
+        type: boolean
+        default: false
+      evidence-branch:
+        description: "Branch that holds the captures shown in the reports (rewritten at each run)"
+        type: string
+        default: agentic-qa-evidence
+      evidence-retention-days:
+        description: "Captures older than this are removed from the branch"
+        type: number
+        default: 30
     outputs:
       result:
         description: "QA verdict: PASS, FAIL, BLOCKED, or empty when skipped or no report"
@@ -79,6 +91,7 @@ jobs:
     environment: ${{ inputs.github-environment || inputs.environment }}
     outputs:
       result: ${{ steps.verdict.outputs.result }}
+      evidence-folder: ${{ steps.mcp.outputs.evidence_folder }}
     permissions:
       contents: read
       pull-requests: write
@@ -137,13 +150,26 @@ jobs:
           BASE_URL: ${{ inputs.base-url }}
           TARGET_ENV: ${{ inputs.environment }}
           HAS_MONDAY: ${{ secrets.MONDAY_API_TOKEN != '' }}
+          PUBLISH: ${{ inputs.publish-screenshots && inputs.environment != 'production' }}
+          EVIDENCE_BRANCH: ${{ inputs.evidence-branch }}
         run: |
           case "$TARGET_ENV" in dev|staging|production) ;; *) echo "::error::invalid environment: $TARGET_ENV"; exit 1;; esac
           url="$BASE_URL"
           [ -n "$url" ] || url=$(yq ".qa.${TARGET_ENV}_url // \"\"" "$CONFIG")
           [ -n "$url" ] || { echo "::error::No QA URL (base-url input or qa.${TARGET_ENV}_url)"; exit 1; }
           echo "url=$url" >> "$GITHUB_OUTPUT"
-          mkdir -p .agentic/runs
+          mkdir -p .agentic/runs/qa
+          # Captures: the "evidence" job pushes them after this one. Their address is fixed here,
+          # so Claude can already write it in the report it posts.
+          if [ "$PUBLISH" = "true" ]; then
+            folder="$(date -u +%Y%m%d)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            echo "evidence_folder=$folder" >> "$GITHUB_OUTPUT"
+            base="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/raw/${EVIDENCE_BRANCH}/${folder}"
+            captures="Show the captures inline in the report: ![caption](${base}/<file name>), with the same file name as in .agentic/runs/qa/. For an animation saved as <name>.webm, write <name>.gif: it is converted after your run. The images appear a minute after the report is posted: do not check these URLs. Only the files named this way are published."
+          else
+            captures="The captures cannot be shown inline in this run: give their file names in the report and link the run that holds them as an artifact: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          fi
+          echo "captures=$captures" >> "$GITHUB_OUTPUT"
           # ${MONDAY_API_TOKEN} stays literal here: Claude Code resolves it when starting
           # the MCP server, so the token is never written to disk.
           if [ "$HAS_MONDAY" = "true" ]; then
@@ -203,7 +229,7 @@ jobs:
             printf '%s\n' "$accounts"
             echo "QA_ACCOUNTS_EOF"
           } >> "$GITHUB_OUTPUT"
-          printf '%s\n' "{\"mcpServers\":{\"playwright\":{\"command\":\"npx\",\"args\":[\"-y\",\"@playwright/mcp@latest\",\"--headless\",\"--isolated\",\"--output-dir\",\".agentic/runs/qa\",\"--secrets\",\"$secrets_file\"]}${monday}}}" > .agentic/runs/mcp.json
+          printf '%s\n' "{\"mcpServers\":{\"playwright\":{\"command\":\"npx\",\"args\":[\"-y\",\"@playwright/mcp@latest\",\"--headless\",\"--isolated\",\"--caps\",\"devtools\",\"--output-dir\",\".agentic/runs/qa\",\"--secrets\",\"$secrets_file\"]}${monday}}}" > .agentic/runs/mcp.json
           node -e "JSON.parse(require('fs').readFileSync('.agentic/runs/mcp.json','utf8'))"
 
       - uses: anthropics/claude-code-action@v1
@@ -229,7 +255,9 @@ jobs:
             ${{ inputs.environment == 'production' && 'PRODUCTION SMOKE QA, read-only: run only the scenarios in qa.production_scenarios_dir and non-mutating checks of the delivered tickets (pages load, key data visible). Never create, edit, delete, pay or send anything. Post the report on the promotion PR of this deployment.' || '' }}
             Test credentials: to log in, call browser_type (one field at a time) with the literal text QA_USER_EMAIL in the email field and QA_USER_PASSWORD in the password field. Playwright MCP was started with --secrets: it replaces these secret names with the real values when typing, and masks the values in its responses. You never see or need the values. Do not use process.env or browser_run_code for the login: the MCP sandbox has no process.
             ${{ steps.mcp.outputs.accounts }}
-            Save every screenshot and evidence file under .agentic/runs/qa/ (the folder published as the run artifact) and write the report to .agentic/runs/qa/report.md. End with the line "QA_RESULT=PASS", "QA_RESULT=FAIL" or "QA_RESULT=BLOCKED". BLOCKED means a scenario of the PR or ticket could not be run because of the environment (missing test data, the test account's role or scope, a dependency not deployed, environment down), not because of a defect: never report that as FAIL, and list what is missing under "To unblock".
+            Save every screenshot, video and evidence file under .agentic/runs/qa/ (the folder published as the run artifact): always pass the full path as filename (.agentic/runs/qa/01-orders-list.png), a bare file name is saved elsewhere and lost.
+            ${{ steps.mcp.outputs.captures }}
+            Then write the report to .agentic/runs/qa/report.md. End with the line "QA_RESULT=PASS", "QA_RESULT=FAIL" or "QA_RESULT=BLOCKED". BLOCKED means a scenario of the PR or ticket could not be run because of the environment (missing test data, the test account's role or scope, a dependency not deployed, environment down), not because of a defect: never report that as FAIL, and list what is missing under "To unblock".
             Run every subagent in the foreground (never in the background) and wait for its result before going on: the job stops as soon as you end your turn, so a background subagent never reports back.
           claude_args: >-
             --plugin-dir .agentic-toolkit
@@ -237,6 +265,7 @@ jobs:
             --mcp-config .agentic/runs/mcp.json
             --max-turns ${{ inputs.max-turns }}
             --allowedTools "Read,Write,Grep,Glob,Task,mcp__playwright,mcp__monday,Bash(git log:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr comment:*)"
+            --disallowedTools "mcp__playwright__browser_annotate,mcp__playwright__browser_resume,mcp__playwright__browser_start_recording,mcp__playwright__browser_stop_recording"
 
       - name: QA report
         if: always() && steps.config.outputs.skip != 'true'
@@ -295,3 +324,35 @@ jobs:
               fi ;;
             *) echo "::error::No verdict in the QA report (no QA_RESULT line, no PASS/FAIL/BLOCKED in its title)."; exit 1 ;;
           esac
+
+  # Pushes the captures shown in the report to a dedicated branch, also when the QA failed.
+  # Separate job: the one running Claude keeps a read-only token.
+  evidence:
+    needs: qa
+    if: ${{ !cancelled() && needs.qa.outputs.evidence-folder != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # No `permissions:` on purpose: the job gets those of the calling job. Asking for
+    # contents: write here would make every caller that grants only read fail at startup.
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.toolkit-repo }}
+          ref: ${{ inputs.toolkit-ref }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: qa-report-${{ inputs.environment }}-${{ github.run_id }}
+          path: qa-evidence
+      - name: Publish the captures
+        env:
+          REMOTE_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+          FOLDER: ${{ needs.qa.outputs.evidence-folder }}
+          BRANCH: ${{ inputs.evidence-branch }}
+          RETENTION_DAYS: ${{ inputs.evidence-retention-days }}
+        run: |
+          if ls qa-evidence/*.webm > /dev/null 2>&1 && ! command -v ffmpeg > /dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null || echo "::warning::ffmpeg not installed: no animation in the report."
+          fi
+          bash scripts/publish-evidence.sh qa-evidence

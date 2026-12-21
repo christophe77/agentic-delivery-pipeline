@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.15] - 2026-12-21
+
+### Added
+- **Screenshots and animations inline in the QA report** (dev and staging). They were only in the run's zip artifact, so nobody could check the display from the PR.
+  - `qa.yml`: new input `publish-screenshots` (default `false`). A new `evidence` job pushes the captures named in the report to a dedicated branch (`evidence-branch`, default `agentic-qa-evidence`), also when the QA failed. The branch is a single commit, and captures older than `evidence-retention-days` (30) are dropped. Production captures are never pushed. A publishing problem is a warning, never a QA failure.
+  - Animations: Playwright MCP starts with `--caps devtools` (video recording), and `scripts/publish-evidence.sh` converts the videos named in the report to GIF. Its tools that wait for a human are disallowed.
+  - `qa` skill and `qa-tester` subagent: visual check of each changed page at desktop width and 375 px (overlaps, truncated text, missing images, horizontal scroll...), a visible defect caused by the change is a FAIL, and a "Captures" section in the report.
+- **Action required** to use it: in the job that calls `qa.yml`, set `contents: write` and `publish-screenshots: true` (docs/installation.md, "Screenshots and animations in the QA report"), on the default branch first. Without it, the captures stay in the artifact.
+
+### Fixed
+- QA captures saved with a bare file name went to the workspace root, outside the run artifact. The prompt, skill and subagent now require the full path.
+
 ## [0.3.14] - 2026-12-18
 
 ### Added
