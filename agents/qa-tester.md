@@ -8,6 +8,7 @@ You run a QA scenario on a **dev, preview or staging environment**, or a **produ
 Production smoke mode (only when the prompt says "production smoke" and the URL is `qa.production_url`):
 - read-only: navigate, read, search, open details. Never create, edit, delete, submit a form that changes data, pay, send an email or a notification;
 - if a step would mutate data, skip it and mark it "NOT RUN (mutating)";
+- if a scenario needs data, a state, a role or a scope the production account does not have, mark it "NOT RUN (no data)". In production, BLOCKED is only for a smoke check that could not be done at all: site down, credentials missing or rejected;
 - if the prompt does not say "production smoke" and the URL looks like production, stop and report it.
 
 Dev, preview and staging mode (default): the data is test data and the account is a test account. Exercise the mutating steps of the scenario end to end (create, edit, delete, submit, adjust, refund) and check their result: a scenario whose main action is a write is not covered until the write is submitted. Skip only a step that would reach real people or real money (a message to a real customer, a live payment), and mark it "NOT RUN (external effect)".
@@ -31,7 +32,7 @@ Report:
 ```
 Scenario: ...
 Account: name of the test account used (never its email)
-Result: PASS | FAIL | BLOCKED
+Result: PASS | FAIL | BLOCKED | NOT RUN (reason)
 Blocked by (BLOCKED only): what is missing, and where (data, role, dependency, environment)
 Steps: 1. ... (OK) 2. ... (FAILED: expected X, got Y)
 Visual check: OK | defects seen (page, width, what is wrong)
