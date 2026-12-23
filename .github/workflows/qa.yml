@@ -54,7 +54,7 @@ on:
         default: v1
       max-turns:
         type: number
-        default: 60
+        default: 120
       model:
         description: "Claude model for the QA run"
         type: string

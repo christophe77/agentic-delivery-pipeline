@@ -145,7 +145,7 @@ The QA of a PR checks what someone wrote down. The exploratory pass looks for th
 - The report is a comment on one issue, "Exploratory QA (dev)": defects (new, known, fixed), points to decide, areas covered, and scenarios worth making permanent. Nothing on PRs, nothing in Monday: you decide what becomes a ticket.
 - A defect gives a warning, not a failed job. The job fails only if the pass could not run (site down, login rejected).
 - Dev or staging only: it fills in forms and creates records named `QA-EXPLORE...`, which can stay behind. Use a dedicated test account, never a person's, and schedule it when the environment is up.
-- Each run uses Claude tokens, up to `max-turns` (150 in the template, against 60 for a PR QA).
+- Each run uses Claude tokens, up to `max-turns` (150 in the template, against 120 for a PR QA).
 
 ## 5. AWS (OIDC, no access keys)
 

@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.18] - 2026-12-23
+
+### Fixed
+- QA jobs no longer fail after a PASS because of the turn limit. claude-code-action marks its step as failed when a run ends above `max-turns`, even when the report is complete. Seen on kadeya-portal #719, #720 and #722 (64, 76 and 88 turns) and common-backend #829 (73 turns), all with a PASS report. Testing one account per role (0.3.14) takes more turns. The default `max-turns` of `qa.yml` goes from 60 to 120; the 45-minute job timeout is unchanged.
+- No change needed in caller workflows: picked up through `@v1` once the tag is moved.
+
 ## [0.3.17] - 2026-12-23
 
 ### Added

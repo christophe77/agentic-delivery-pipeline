@@ -155,7 +155,7 @@ La QA d'une PR vérifie ce que quelqu'un a écrit. La passe exploratoire cherche
 - Le rapport est un commentaire sur une seule issue, « Exploratory QA (dev) » : défauts (nouveaux, connus, corrigés), points à trancher, zones couvertes et scénarios à rendre permanents. Rien sur les PR, rien dans Monday : c'est toi qui décides de ce qui devient un ticket.
 - Un défaut donne un avertissement, pas un job en échec. Le job n'échoue que si la passe n'a pas pu tourner (site indisponible, connexion refusée).
 - Dev ou staging uniquement : elle remplit des formulaires et crée des données nommées `QA-EXPLORE...`, qui peuvent rester. Utilise un compte de test dédié, jamais celui d'une personne, et choisis un horaire où l'environnement est démarré.
-- Chaque run consomme des tokens Claude, jusqu'à `max-turns` (150 dans le template, contre 60 pour la QA d'une PR).
+- Chaque run consomme des tokens Claude, jusqu'à `max-turns` (150 dans le template, contre 120 pour la QA d'une PR).
 
 ## 6. AWS (OIDC, sans clé d'accès)
 
