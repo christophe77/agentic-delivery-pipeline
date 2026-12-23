@@ -1,0 +1,52 @@
+# Agentic pipeline: exploratory browser QA, on a schedule (optional).
+# Copy it to .github/workflows/agentic-qa-explore.yml, on the default branch:
+# `schedule` and the "Run workflow" button only work from there.
+#
+# The QA of a pull request checks its scenarios. This pass looks for the defects
+# nobody wrote a scenario for. It reports on one tracking issue ("Exploratory QA
+# (dev)"), comments on no PR and never blocks a merge. Dev or staging only: qa.yml
+# refuses production.
+#
+# Adapt:
+#   - `cron` (UTC): a time when the environment is up, if it is stopped at night;
+#   - `commit`: the branch deployed on that environment;
+#   - `github-environment`: the GitHub environment that holds the QA secrets.
+name: Agentic QA exploration
+
+on:
+  schedule:
+    - cron: "0 9 * * 2"                # Tuesdays, 09:00 UTC. Each run uses Claude tokens.
+  workflow_dispatch:
+    inputs:
+      focus:
+        description: "Area to look at first (optional), e.g. profile and onboarding forms"
+        type: string
+        default: ""
+
+concurrency:
+  group: agentic-qa-explore
+  cancel-in-progress: false
+
+jobs:
+  explore:
+    permissions:
+      contents: write                   # captures of the report (agentic-qa-evidence branch)
+      pull-requests: write              # requested by qa.yml, not used in this mode
+      issues: write                     # tracking issue
+      id-token: write
+    uses: christophe77/agentic-delivery-pipeline/.github/workflows/qa.yml@v1
+    with:
+      mode: explore
+      environment: dev                  # dev or staging
+      github-environment: development   # <- name of the GitHub environment
+      commit: develop                   # <- branch deployed on that environment
+      focus: ${{ inputs.focus || '' }}
+      max-turns: 150
+      publish-screenshots: true
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      MONDAY_API_TOKEN: ${{ secrets.MONDAY_API_TOKEN }}
+      QA_USER_EMAIL: ${{ secrets.QA_USER_EMAIL }}
+      QA_USER_PASSWORD: ${{ secrets.QA_USER_PASSWORD }}
+      QA_ACCOUNTS: ${{ secrets.QA_ACCOUNTS }}

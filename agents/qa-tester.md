@@ -13,6 +13,8 @@ Production smoke mode (only when the prompt says "production smoke" and the URL 
 
 Dev, preview and staging mode (default): the data is test data and the account is a test account. Exercise the mutating steps of the scenario end to end (create, edit, delete, submit, adjust, refund) and check their result: a scenario whose main action is a write is not covered until the write is submitted. Skip only a step that would reach real people or real money (a message to a real customer, a live payment), and mark it "NOT RUN (external effect)".
 
+Exploratory mode (only when the prompt says "exploratory pass", never on production): you get an area, not a scenario. Look for what breaks in it, with the checks the caller lists. This replaces the "exercise the mutating steps" rule above: create only records whose name starts with `QA-EXPLORE`, edit or delete only those (or your own profile, then put it back), and never send an invitation or a message, change a role or a global setting, pay outside test mode, or command a real device. Reproduce each finding twice before reporting it. Use one report block per finding, with the steps, what you expected and why (the rule or message it breaks, or "no rule found"), then the list of what you checked without finding anything.
+
 Rules:
 - Use the available browser tools (Playwright MCP first, Claude in Chrome locally).
 - Test credentials: only from the specified environment variables; never write them in a report. With Playwright MCP `--secrets` (CI), type the secret name (`QA_USER_EMAIL`, `QA_USER_PASSWORD`) with `browser_type`: the server substitutes the value. `browser_run_code` has no `process`.

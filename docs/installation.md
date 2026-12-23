@@ -137,6 +137,16 @@ with:
 - Anyone who can read the repo sees the captures, everyone if it is public. Use test data only on dev and staging. Production captures are never pushed: they stay in the run artifact.
 - Without these two lines, nothing changes: the captures are in the run artifact only.
 
+### Exploratory QA (optional)
+
+The QA of a PR checks what someone wrote down. The exploratory pass looks for the rest (refused names, broken Back button, draft text, console errors), judged against the tickets, the docs and the code. To enable it, copy `templates/workflows/qa-explore.yml` to `.github/workflows/agentic-qa-explore.yml` **on the default branch**, then set the schedule, the environment and the branch deployed on it.
+
+- It runs weekly, or from the "Run workflow" button, where you can give an area to look at first. Locally: `/agentic:qa explore dev`.
+- The report is a comment on one issue, "Exploratory QA (dev)": defects (new, known, fixed), points to decide, areas covered, and scenarios worth making permanent. Nothing on PRs, nothing in Monday: you decide what becomes a ticket.
+- A defect gives a warning, not a failed job. The job fails only if the pass could not run (site down, login rejected).
+- Dev or staging only: it fills in forms and creates records named `QA-EXPLORE...`, which can stay behind. Use a dedicated test account, never a person's, and schedule it when the environment is up.
+- Each run uses Claude tokens, up to `max-turns` (150 in the template, against 60 for a PR QA).
+
 ## 5. AWS (OIDC, no access keys)
 
 1. Create the deploy policy from `infra/aws/ecs-deploy-policy.json` (replace REGION, ACCOUNT_ID, REPOSITORY and role names):

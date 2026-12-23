@@ -147,6 +147,16 @@ with:
 - Toute personne qui peut lire le repo voit les captures, donc tout le monde s'il est public. N'utilise que des données de test sur dev et staging. Les captures de production ne sont jamais poussées : elles restent dans l'artifact du run.
 - Sans ces deux lignes, rien ne change : les captures sont seulement dans l'artifact du run.
 
+### QA exploratoire (facultatif)
+
+La QA d'une PR vérifie ce que quelqu'un a écrit. La passe exploratoire cherche le reste (noms refusés, bouton Retour cassé, texte de brouillon, erreurs console), en jugeant d'après les tickets, la doc et le code. Pour l'activer, copie `templates/workflows/qa-explore.yml` sous le nom `.github/workflows/agentic-qa-explore.yml`, **sur la branche par défaut**, puis règle l'horaire, l'environnement et la branche qui y est déployée.
+
+- Elle tourne chaque semaine, ou avec le bouton « Run workflow », où tu peux indiquer une zone à regarder en premier. En local : `/agentic:qa explore dev`.
+- Le rapport est un commentaire sur une seule issue, « Exploratory QA (dev) » : défauts (nouveaux, connus, corrigés), points à trancher, zones couvertes et scénarios à rendre permanents. Rien sur les PR, rien dans Monday : c'est toi qui décides de ce qui devient un ticket.
+- Un défaut donne un avertissement, pas un job en échec. Le job n'échoue que si la passe n'a pas pu tourner (site indisponible, connexion refusée).
+- Dev ou staging uniquement : elle remplit des formulaires et crée des données nommées `QA-EXPLORE...`, qui peuvent rester. Utilise un compte de test dédié, jamais celui d'une personne, et choisis un horaire où l'environnement est démarré.
+- Chaque run consomme des tokens Claude, jusqu'à `max-turns` (150 dans le template, contre 60 pour la QA d'une PR).
+
 ## 6. AWS (OIDC, sans clé d'accès)
 
 1. Crée la politique de déploiement à partir de `infra/aws/ecs-deploy-policy.json` (remplace REGION, ACCOUNT_ID, REPOSITORY, noms de rôles) :
