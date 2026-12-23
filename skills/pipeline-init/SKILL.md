@@ -67,6 +67,8 @@ Copy `templates/workflows/agentic-*.yml` (except the `agentic-qa-job.yml` snippe
 
 **Existing deploy workflow kept**: do not copy `agentic-deploy.yml`, and do not modify the existing deploy workflow. Instead, add `templates/workflows/qa-after-deploy.yml` as `.github/workflows/agentic-qa.yml`: set `workflows:` to the exact `name:` of the deploy workflow, and map its branches to QA modes and GitHub environment names. It runs on `workflow_run`, so it does not break when someone edits the deploy workflow (claude-code-action requires the calling workflow file to be identical on the default branch). It must be merged on the default branch to run. In `agentic-review.yml`, keep only the `review` job.
 
+**Exploratory QA** (optional, offer it if the project has a web UI and a dev or staging URL): `templates/workflows/qa-explore.yml` as `.github/workflows/agentic-qa-explore.yml`, on the default branch. Set the schedule, the environment, its GitHub environment name and the branch deployed on it. Never production.
+
 ## 4. CLAUDE.md
 
 Add (or create) a section from `templates/CLAUDE.md.template`: branch conventions, project commands, definition of "done", security rules. If a CLAUDE.md exists, add the section without rewriting the rest.

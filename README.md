@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757)](https://docs.anthropic.com/en/docs/claude-code)
 [![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-reusable%20workflows-2088FF)](.github/workflows)
-[![Version](https://img.shields.io/badge/version-0.3.16-informational)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.3.17-informational)](CHANGELOG.md)
 
 English | [Français](README.fr.md)
 
@@ -62,6 +62,7 @@ Two long-lived branches, one per environment: `staging` receives the feature PRs
 - **Monday.com integration** through the Monday MCP server: epics, tickets, statuses and updates.
 - **AI code review in CI** with [`anthropics/claude-code-action`](https://github.com/anthropics/claude-code-action): one GitHub review per run (inline comments, a single notification), verified findings only, never approves or merges.
 - **Browser QA on three environments** with [Playwright MCP](https://github.com/microsoft/playwright-mcp) in CI (or Claude in Chrome locally): `dev` on every pull request, `staging` after merge, read-only smoke checks on `production` after release.
+- **Exploratory QA** (optional): a weekly pass on dev or staging that looks for defects nobody wrote a scenario for, and reports on a single issue without blocking anyone.
 - **Reusable GitHub Actions workflows**: CI matrix per package, secret scanning (gitleaks), review, QA, deploy.
 - **AWS deployment without access keys**: GitHub OIDC role (CloudFormation template included) for ECS, S3, CDK or any command.
 - **GitHub Releases target** for desktop apps, agents and firmware.

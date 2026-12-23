@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.17] - 2026-12-23
+
+### Added
+- **Exploratory QA** (optional), on a schedule or on request, on dev or staging. The QA of a PR only checks its scenarios: on user-app, a PR without any got the 7 login steps, while the first name field refused `Jean-Pierre` and the privacy policy still showed a draft notice.
+  - `qa.yml`: new inputs `mode` (`scenarios` by default, or `explore`) and `focus`. In `explore` mode, the report goes to one tracking issue, "Exploratory QA (<environment>)", nothing is posted on PRs or in Monday, and a defect is a warning, not a failed job. Production is refused.
+  - `qa` skill ("Exploratory pass") and `qa-tester` subagent: 5 to 8 areas per run, different each time. A defect must be reproduced twice, quote the rule it breaks and give its cause in the code; what no rule covers is listed apart, under "To decide". Findings already reported are marked KNOWN. The agent only edits or deletes records it created (`QA-EXPLORE` prefix), sends no invitation and commands no real device.
+  - New template `templates/workflows/qa-explore.yml` (weekly, plus a "Run workflow" button with a focus area).
+- **Action required** to use it: move the `v1` tag first, then copy the template to the project's default branch (docs/installation.md, "Exploratory QA"). Without it, nothing changes: the QA of PRs, staging and production is the same.
+
 ## [0.3.16] - 2026-12-21
 
 ### Fixed
